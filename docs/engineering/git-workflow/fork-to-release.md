@@ -128,7 +128,7 @@ Same as the release lane's PR #1. You merge it.
 Vercel builds a preview for the org branch's head. Find its URL on the PR #1 merge commit's deployment on GitHub (or the `orbit-ship` preflight prints it as `Preview:`), and walk the acceptance steps.
 
 - The preview uses the staging database, and sign-in goes through staging ([Environments][env]). Anything you do there changes staging data. If sign-in lands on production or staging instead, or staging is down, write "Preview not testable: <what happened>" in the PR body instead of a pass.
-- FieldRoutes notes are dry-run on previews, and the code guards for previews (email and the like) are still planned ([Environments][env]): check *what* would be sent, and don't trigger anything that would reach a real person.
+- Emails from a preview go only to the test inbox (the email override is set for previews too), and FieldRoutes notes are dry-run ([Environments][env]). So you can check *what* would be sent, not that a real person got it. A code guard for a preview with the override missing is still planned.
 - **A hotfix with a migration skips this step.** Write "Preview not testable: has a migration" in the PR body.
 
 ### 6. PR #2: org `hotfix/…` → main
