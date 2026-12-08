@@ -31,7 +31,7 @@ The job's level (L0 to L3) decides which stages run: L0 is one build, L1 a quick
 What happens after, outside the job:
 
 - **Stakeholder testing:** on staging. For a feature with a switch, the `uat-guide` skill writes the stakeholder's testing guide; they approve verbally or in Pronto and pick the go-live Monday.
-- **The release:** the bot's Thursday release PR, approved by Vignesh, shipped Monday ([`fork-to-release.md`](fork-to-release.md#after-pr-2-the-weekly-release)).
+- **The release:** the bot's Thursday release PR, approved by Vignesh (Raj when Vignesh is out), shipped Monday ([`fork-to-release.md`](fork-to-release.md#after-pr-2-the-weekly-release)).
 - **Go-live:** the switch is turned on in Admin → Switches after the chosen Monday's deploy ([Switches rely on the default][switch-default]).
 - **Removing the switch:** when the Switches screen shows **Ready to remove**, a small code change by its owner ([How a switch works][how-switch]).
 

@@ -87,7 +87,7 @@ You don't open anything here. The steps, so you know what to expect (holidays an
 
 1. **Thursday 5 pm Phoenix (cut-off):** the release bot opens the release PR, `staging` → `main`, and keeps its description up to date as staging moves.
 2. **Before Monday:** stakeholders test on staging. Work that failed team testing is reverted off staging by Monday 10 am; its branch stays open.
-3. **Monday 12 pm Phoenix:** Vignesh approves the release PR ([Branches][branches]; run `/release-check` first), and it is merged with a merge commit. The bot tags the version, writes the GitHub Release and back-merges `main` into `staging`.
+3. **Monday 12 pm Phoenix:** Vignesh (Raj when Vignesh is out) approves the release PR ([Branches][branches]; run `/release-check` first), and it is merged with a merge commit. The bot tags the version, writes the GitHub Release and back-merges `main` into `staging`.
 4. **After the deploy:** run `/release-check after`. A release switch that was approved for this Monday is turned on in Admin → Switches ([Switches rely on the default][switch-default]).
 
 Which steps are still done by hand at each automation stage is logged in [`ALIGNED.md`](../../../ALIGNED.md).
@@ -127,7 +127,7 @@ Same as the release lane's PR #1. You merge it.
 
 Vercel builds a preview for the org branch's head. Find its URL on the PR #1 merge commit's deployment on GitHub (or the `orbit-ship` preflight prints it as `Preview:`), and walk the acceptance steps.
 
-- The preview uses the staging database, and sign-in goes through staging ([Environments][env]). Anything you do there changes staging data. If sign-in lands on production or staging instead, or staging is down, write "Preview not testable: <what happened>" in the PR body instead of a pass.
+- The preview uses the staging database, and sign-in goes through staging ([Environments][env]). Anything you do there changes staging data. If after signing in you end up on the staging or production site instead of the preview URL, or staging is down, write "Preview not testable: <what happened>" in the PR body instead of a pass.
 - Emails from a preview go only to the test inbox (the email override is set for previews too), and FieldRoutes notes are dry-run ([Environments][env]). So you can check *what* would be sent, not that a real person got it. A code guard for a preview with the override missing is still planned.
 - **A hotfix with a migration skips this step.** Write "Preview not testable: has a migration" in the PR body.
 
