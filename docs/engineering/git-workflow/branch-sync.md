@@ -1,41 +1,56 @@
-# Daily routine and branch sync
+# Keeping branches in step
 
-**One rule makes the rest work: `staging` always contains everything in `main`.** When that holds, a branch cut from `main` shows only its own commits in a PR to `staging`. When it breaks, the PR drags in other people's unreleased work. This is what happened to #80, which brought 29 unrelated files and was replaced by #92 (fork -> org) and #94 (org -> staging).
+`staging` should always contain everything in `main`. When it does, a branch cut from `main` shows only its own commits in a PR to `staging`. When it doesn't, PR #2 drags in other people's work (this is what happened to #80, which carried 29 unrelated files).
 
 ```text
-main ──────●──────────●────────────────●──
-            \          \ daily sync PR  ↑
-staging ─────●──────────●──────●───────┘ release PR (staging -> main)
-                              ↑
-feature/xyz (from main) ──●──●┘ PR #1 fork -> org branch, PR #2 -> staging
+main ─────●──────────────●(release)──────●(hotfix)──
+           \              \ back-merge     \ back-merge
+staging ────●───●───●──────●───────●────────●────────
+                 ↑ PR #2
+your branch (from main) ──●──●┘
 ```
 
 ## Who moves what
 
-| Flow | How | Who |
+| Flow | How | Rule |
 | --- | --- | --- |
-| `main` → `staging` | Automatic PR every weekday at 7:00 Phoenix time. **Proposed:** the Action is in [`templates/sync-main-into-staging.yml`](templates/sync-main-into-staging.yml) and the org repo owner adds it to `.github/workflows/`. Merge commit, never squash. | A human merges it. If there are conflicts, whoever owns the conflicting change resolves them |
-| feature → `staging` | PR #1 and PR #2, as in [`fork-to-release.md`](fork-to-release.md) | Developer, then Raj approves |
-| `staging` → `main` | Release PR (PR #3), see [`release-and-migrations.md`](release-and-migrations.md) | Release owner |
-| `main`/`staging` → your feature branch | **Don't** do this routinely. Bring the target in only when there's a conflict or right before opening a PR | Developer |
+| your branch → `staging` | PR #1 then PR #2 ([`fork-to-release.md`](fork-to-release.md)) | [Branches][branches] |
+| `staging` → `main` | the release bot's weekly release PR | [How a change reaches production][how] |
+| `main` → `staging` | the back-merge bot, after every push to `main` (a release or a hotfix); it merges its own PR once CI passes | [How a change reaches production][how] |
+| `staging` → your branch | only to clear a conflict before PR #2, release lane only | [Taking staging into a branch][take-staging] |
+| `main` → your branch | before pushing, if `main` moved: `git merge moxie/main` | |
 
-## Developer routine
+## Day to day
 
-1. **Start of day:** `git fetch upstream --prune`. If the sync PR is open, it's fine to keep working.
-2. **New task:** worktree and branch from `upstream/main` (see [`fork-to-release.md`](fork-to-release.md) §0). Don't branch from `staging`, and don't branch from another feature branch.
-3. **Work:** small commits on your fork branch only.
-4. **Before PR #2 (to staging), run the "only my commits" check:**
-   ```bash
-   git fetch upstream
-   git log --oneline upstream/staging..HEAD   # every line must be your task's commit
-   ```
-   - If other people's commits appear, `main` is ahead of `staging`. Get the sync PR merged first, then check again. If you can't wait, rebuild the branch from `upstream/staging` by cherry-picking your commits. Ask before force-pushing anything already shared.
-   - Check that the PR's **Files changed** count on GitHub matches what you expect.
-   - If PR #2 shows **conflicts** with `staging`, follow [`staging-conflicts.md`](staging-conflicts.md).
-5. **After merge to staging:** test on deployed staging ([`release-and-migrations.md`](release-and-migrations.md)).
+1. **Start of day:** `git fetch moxie --prune`.
+2. **New task:** a worktree and branch from `moxie/main` ([`fork-to-release.md`](fork-to-release.md), step 1).
+3. **Before each push:** `git fetch moxie`; if `main` moved, `git merge moxie/main` (a merge, never a rebase once the branch is on your fork).
+4. **After PR #2 merges:** the job is done. Your work ships at the next Monday release.
 
-## Not decided yet
+## The "only my commits" check, before PR #2
 
-- Adding the sync Action to the org repo (needs the repo owner).
-- Whether the sync PR needs Raj's approval like other staging PRs, or can be merged by any developer once CI passes.
-- Long term: dropping the `staging` branch in favor of Vercel preview deploys and PRs straight to `main` (trunk-based). Revisit once the team grows.
+```bash
+git fetch moxie
+git log --oneline moxie/staging..moxie/<branch>
+```
+
+Every line must be your task's commit or the PR #1 merge.
+
+- **Other people's commits show up:** `main` is ahead of `staging`, usually because the back-merge bot's PR (`main → staging (sync)`) is still open or stuck. Look at it on GitHub: if it is waiting for CI, wait; if it has `sync-conflict` or failed CI, it is assigned to whoever merged into `main` ([`staging-conflicts.md`](staging-conflicts.md#when-the-back-merge-gets-sync-conflict)). Check again once it has merged.
+- **Files changed** on GitHub should match what you expect for the task.
+- **GitHub shows conflicts with `staging`:** [`staging-conflicts.md`](staging-conflicts.md).
+
+## Checking the back-merge after a hotfix
+
+A hotfix job ends when its merge commit is on `staging`:
+
+```bash
+git fetch moxie
+git merge-base --is-ancestor <hotfix merge SHA> moxie/staging && echo "on staging"
+```
+
+Nothing printed means the back-merge hasn't landed yet. Look at the bot's open `main → staging (sync)` PR to see why.
+
+[how]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#how-a-change-reaches-production
+[branches]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#branches
+[take-staging]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#taking-staging-into-a-branch

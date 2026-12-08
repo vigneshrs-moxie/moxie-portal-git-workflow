@@ -1,40 +1,44 @@
-# Bug-fix workflow: production baseline, fork-first integration
+# How a bug job moves
 
-Use the same **personal fork -> matching Moxie `fix/*` branch** intake as features. The starting baseline differs depending on where the bug exists. Read [`fork-to-release.md`](fork-to-release.md) for PR stages and gates.
+A bug takes one of two lanes. The git steps for both are in [`fork-to-release.md`](fork-to-release.md); this page is the order of work around them, as a `/bugfix` job runs it.
 
-## 1. Triage before editing
+## Which lane
 
-1. Find or create the real Orbit ticket first (`ORBIT-<number>` and URL; manual in Portal Feedback until the API/MCP exists). Capture environment, user role/office, impact, reproduction, expected and actual behavior, and logs/links with secrets redacted.
-2. Check for duplicate tickets, existing PRs, already-merged fixes and *whether a fix is actually deployed*. Do not assume a closed ticket means production is fixed.
-3. Reproduce production bugs against current authoritative Moxie **`main`** and a safe, production-like schema/data baseline. A bug only in staging is reproduced on staging, but the fix branch still starts from **`main`**; if the affected code is not on `main` yet, ask the human how to route the fix.
-4. Explain cause, smallest fix, regression tests and deployment risk; obtain approval for nontrivial or sensitive changes.
+| The bug | Lane | Branch | PR #2 goes into |
+| --- | --- | --- | --- |
+| Critical or high, and on production | Hotfix | `hotfix/orbit-<n>-<slug>` from `moxie/main` | `main` |
+| Anything else (lower severity, or only on staging) | Release | `fix/orbit-<n>-<slug>` from `moxie/main` | `staging` |
 
-## 2. Create matching branches in personal fork and org
+Severity is Portal Feedback's, defined in `app/src/lib/feedback/severity.ts`. The rule, including what to do when unsure: [Hotfix lane][hotfix]. Triage confirms the lane in one line; a bug only on staging is always the release lane.
 
-- Start a new isolated worktree and `fix/orbit-<number>-<slug>` branch (e.g. `fix/orbit-124-comment-save`) in your personal fork, based on the correct Moxie SHA. There is no ticketless branch path: without a ticket, stay read-only until one exists; never invent an ID or use `ORBIT-TBD`.
-- Have an authorized writer reserve the **identically named branch in Moxie's repo** from that same baseline. Don't push development directly to the org integration branch.
-- Use one task owner/writer; never change a second agent's worktree or silently include unreleased staging features in a production fix.
+## The stages
 
-## 3. Write the regression test and verify the fix
+| # | Stage | What happens | You |
+| --- | --- | --- | --- |
+| 1 | Triage | Reads the ticket, checks for duplicates and fixes already on `main`, proposes the level and the lane | answer, approve |
+| 2 | Reproduce | A failing test that shows the bug (L2, L3) | — |
+| 3 | Diagnose | `diagnosis.md`: the cause, the smallest fix, the regression test, what else it touches | approve |
+| 4 | Fix | Regression test red first, then the fix, then green, one commit each | — |
+| 5 | Verify and review | `npm run check`, `npm run build`, the regression test; review lenses | try it, if the job asks you to |
+| 6 | PRs | The lane's PR #1 and PR #2 (below) | self-review and merge |
 
-- Prefer a regression test that fails before the fix. Make the smallest safe code change and cover key roles/offices, error cases and DB interactions.
-- Run targeted tests, `cd app && npm run check`, and `cd app && npm run build` where supported. **Self-review the whole diff**, optionally with an approved AI code-review agent, resolve or document findings, and record the outcome. Include a safe local/preview reproduction and a clear rollback/roll-forward plan for sensitive changes.
-- Stop for human approval if a fix changes migration schema/data, authentication, role/office boundaries, secrets, shared environments or external write behavior.
+Levels: L0 is one build; L1 a short diagnosis card; L2 adds a real reproduction; L3 adds a second look. A hotfix is never L0. Three honest exits come before any fix: not a bug (switch to `/feature`), already fixed, can't reproduce.
 
-## 4. PR #1, followed by the integration PR
+## Release lane: where it ends
 
-1. **PR #1** — personal fork `fix/*` -> **matching Moxie org `fix/*`**. Supply reproduction, evidence of local checks, regression coverage, deployment risks and a **documented self-review** (optionally AI-assisted). **The developer manually merges after their own review**, if GitHub allows; no independent human or Raj approval is required at this stage. Do not treat a security-only green badge as full CI.
-2. **Normal PR #2** — Moxie org `fix/*` -> **Moxie `staging`**. Require fresh CI/security checks, **Raj's code review and submitted GitHub approval**, and a human merge. For production bugs, ensure the fix was validated against the **main baseline** even though it is being integrated into staging.
-3. Verify the deployed staging fix and include it in a later **PR #3: `staging` -> `main`** release summary; check after production deployment and update the ticket with actual commit/deployment. Register each branch and PR on the ticket as it is created.
+PR #1 (fork → same-named org `fix/…`), then PR #2 into `staging`. **The job is done when PR #2 merges.** The fix ships at the next Monday release.
 
-## Urgent production hotfix exception
+## Hotfix lane: the steps and where it ends
 
-A severe production incident may require shipping without waiting for unrelated unreleased staging changes. **Only a human incident/release owner** (Raj's existing emergency release authority) may approve this exception; recording the ticket does not grant or bypass it:
+1. **Regression test first:** it fails before any fix is written ([Hotfix lane][hotfix]).
+2. **Test locally:** checks, build, regression test, and you try the fix on your computer. A hotfix with a migration is tested only here, on a fresh local copy of production ([`fork-to-release.md`](fork-to-release.md#3-test-locally)).
+3. **PR #1:** fork `hotfix/…` → same-named org `hotfix/…`. You merge it.
+4. **Test the org branch's Vercel preview** (skipped for a hotfix with a migration) ([`fork-to-release.md`](fork-to-release.md#5-test-the-org-branchs-vercel-preview)).
+5. **PR #2:** org `hotfix/…` → `main` with the hotfix template ([`pull-requests.md`](pull-requests.md#hotfix-pr-2-org-hotfix-branch--main)). You review it and merge it. A before-deploy migration ships in two merges, migration first ([`fork-to-release.md`](fork-to-release.md#6-pr-2-org-hotfix--main)).
+6. **After the merge:** `/release-check after`, and try the fix on production.
+7. **The back-merge:** the bot brings `main` into `staging`. **The job ends once the hotfix merge commit is on `staging`** (with two merges, the second). Until then Starbase shows it waiting on the back-merge. A `sync-conflict` or failed CI on the bot's PR keeps the job open: [`staging-conflicts.md`](staging-conflicts.md#when-the-back-merge-gets-sync-conflict).
 
-- Keep intake short, but record the incident ticket promptly, **before** creating the fix branch.
+A hotfix branch that conflicts with `main` takes `moxie/main` in. What a hotfix branch may never take in, and what to do with a release-lane branch that turns out to need the hotfix lane: [Taking staging into a branch][take-staging].
 
-- Still start on Moxie `main`, implement in a **personal fork**, and merge through **PR #1 to the matching Moxie org fix branch**.
-- After targeted validation in an isolated preview/main-like environment, open a reviewed **org `fix/*` -> `main`** PR (instead of `staging`) with explicit urgency, CI, safe migration ordering and rollback. A human approves and merges, then monitors production.
-- **Synchronize the fix back to `staging` in a reviewed PR**; carefully avoid overwriting other staging work. Do not simply merge all of staging into a production hotfix branch.
-
-Urgency removes optional scheduling, not testing/approval/production safety. A staging-only fix never uses the direct-to-main exception.
+[take-staging]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#taking-staging-into-a-branch
+[hotfix]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#hotfix-lane

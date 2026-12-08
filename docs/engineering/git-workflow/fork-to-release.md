@@ -1,103 +1,170 @@
-# Personal fork -> Moxie feature branch -> staging -> main
+# From your fork to production
 
-**This is the default proposed process for new Moxie Orbit work by a two-developer team (you and Raj).** Each task has one named branch in your fork and one *matching* branch in the Moxie organization. It is intentionally three PR stages: **you self-review PR #1 (an AI reviewer is optional), Raj approves PR #2 into staging, and the release owner handles PR #3 into production**. No coding agent merges or deploys.
+How a change moves from your fork to production, in both lanes. The rules are in `AGENTS.md`; each step links the one it follows. The example ticket is ORBIT-123 (illustrative; use your real ticket).
 
-## Worked example: ticket comments feature (ORBIT-123, illustrative)
+| Lane | Use it for | PR #1 | PR #2 | The job ends |
+| --- | --- | --- | --- | --- |
+| Release | features, and bugs that are not critical or high on production | fork → same-named org branch | org branch → `staging` | when PR #2 merges |
+| Hotfix | a critical or high bug on production ([Hotfix lane][hotfix]) | fork `hotfix/…` → same-named org `hotfix/…` | org `hotfix/…` → `main` | when the back-merge has brought the fix onto `staging` |
 
-The exact branch name in both repositories is `feature/orbit-123-ticket-comments`. The author's fork may have a **different repository name**; only the branch name is the same.
+The weekly release (`staging` → `main`) is not part of any job. See "After PR #2: the weekly release" below.
 
-| Stage | GitHub PR | Gate / owner | Result |
-| --- | --- | --- | --- |
-| Ticket | No PR yet | Real Orbit ticket exists (ID, URL, owner, agreed scope); created/found in Portal Feedback | Work is traceable before any branch exists |
-| Prepare | No PR yet | Developer/agent verifies fork, Moxie remote, base SHA, plan and isolation | Fork task branch and Moxie integration branch are based on the correct Moxie environment baseline |
-| 1. Intake | `<personal fork>:feature/orbit-123-ticket-comments` -> `Moxie-Pest-Control-Phoenix/moxie-portal:feature/orbit-123-ticket-comments` | Developer's **own review**, optional AI code review, local checks; developer **manually merges** | Code moves from personal fork to matching org branch; **not staged or released** |
-| 2. Staging | `Moxie-Pest-Control-Phoenix/moxie-portal:feature/orbit-123-ticket-comments` -> `Moxie-Pest-Control-Phoenix/moxie-portal:staging` | Up-to-date CI + security, **Raj's code review and recorded approval**, then human merge | Code becomes part of staging |
-| Validate | No new PR | Developer/QA tests actual staging deployment; logs results and blockers | Release candidate has evidence of working behavior |
-| 3. Release | `Moxie-Pest-Control-Phoenix/moxie-portal:staging` -> `Moxie-Pest-Control-Phoenix/moxie-portal:main` | Release PR lists every change and risk; Raj/authorized release owner approves; human merges/deploys | Release includes all staged changes shown in the diff |
-| Confirm | No new PR | Release owner checks deployment, migration jobs and smoke tests | Each included ticket and changelog updated with real production status |
+## Release lane
 
-## 0. Agree scope and create both branches safely
+### 1. Start the branch
 
-- Have the real Orbit ticket first and record its ID/URL, owner and scope ([README](README.md#every-new-task-starts-with-an-orbit-ticket)). No ticket, no branch.
-- For every task, fetch and branch from the **authoritative Moxie `main`**, not an old fork copy and never `staging`. Production bugs are reproduced against `main`; work normally integrates through staging later (PR #2). See [`bugfix-process.md`](bugfix-process.md) for the urgent exception.
-- Verify `git remote -v`: use explicit names for personal fork and Moxie remote (`origin` and `upstream` are common but not guaranteed). Verify that the fork is yours and the org URL is exactly `Moxie-Pest-Control-Phoenix/moxie-portal`.
-- Create one task branch and a dedicated worktree on the **personal fork** from the verified baseline. Never develop by directly committing to the Moxie organization's shared feature branch.
-- Create/reserve the **identically named Moxie organization branch** from the appropriate authoritative baseline, only if it does not already belong to another task. Creating a new org ref requires write permission and team authorization. Do not overwrite an existing remote branch; verify its SHA and owner.
-- If either branch is not yet created, make sure the PR's base exists before opening it. Keep one human task owner; separate Claude agents get separate worktrees, not shared branch writers.
-
-Conceptual setup, after verifying remotes (do not paste blindly):
+Start from the org's `main` ([Starting a branch][start]). In your Orbit checkout:
 
 ```bash
-git remote -v                           # check actual fork and Moxie URLs
-git fetch upstream --prune             # only if upstream is verified Moxie
-git worktree add -b feature/orbit-123-ticket-comments ../orbit-ticket-comments upstream/main
-cd ../orbit-ticket-comments
-# Push ONLY to your personal fork after authorization:
-git push -u origin feature/orbit-123-ticket-comments
-# Register the branch URL on ORBIT-123 (Branches field, or the authorized API/MCP).
-# Have an authorized team member create the matching org branch
-# from the same upstream/main SHA if it does not exist.
+git remote -v                                  # moxie = the org repo, origin = your fork
+git fetch moxie --prune
+git ls-remote --heads origin feature/orbit-123-ticket-comments   # both must print nothing
+git ls-remote --heads moxie  feature/orbit-123-ticket-comments
+git worktree add -b feature/orbit-123-ticket-comments ../orbit-ticket-comments moxie/main
+git -C ../orbit-ticket-comments rev-parse HEAD  # the base SHA; note it
 ```
 
-The org integration branch should start from the *same authorized baseline* as the fork task branch. Before any GitHub write, inspect the target ref and PR diff. Changes can move on `staging` while the task is in progress; reconcile them explicitly, never force-push or silently reset shared branches.
+Then create the same-named org branch at that same SHA, so PR #1 has somewhere to land ([Branches][branches]):
 
-## 1. Code and test entirely in the personal fork
+```bash
+gh api -X POST repos/Moxie-Pest-Control-Phoenix/moxie-portal/git/refs \
+  -f ref=refs/heads/feature/orbit-123-ticket-comments -f sha=<base SHA>
+```
 
-1. Implement the approved behavior in small, reviewable commits. Do not mix unrelated issues.
-2. Add or update focused automated tests and a manual scenario checklist (especially roles, offices, error/edge paths).
-3. Run relevant focused tests, then `cd app && npm run check` and `cd app && npm run build` where supported. Write down exact results and any missing setup; do not claim green without running them.
-4. Inspect `git diff`, `git status`, and migration/auth/external integration impacts. Confirm no secrets, production data or unrelated changes are committed.
-5. **Self-review the final change set before merging PR #1:** read the full fork-to-org PR diff (not only the last commit), check intended behavior, edge/error cases, permissions, security, migrations and unintended changes. Optionally request a review from an approved AI code-review service (such as Greptile) or a separate review agent. Fix actionable findings; document dismissed findings and why. AI review is helpful but **never required or a GitHub approval**.
-6. Push to your **fork branch**, not to the Moxie feature/staging/main branches.
+GitHub refuses this if the branch exists already; then check where it points instead of changing it.
 
-## 2. PR #1: fork branch -> matching Moxie branch
+Need something that is only on `staging`? Start from `moxie/staging` instead and write down why ([Starting a branch][start]).
 
-- Open the PR **in Moxie's repo** with the *head* `YOUR_FORK_OWNER:feature/orbit-123-ticket-comments` and *base* `Moxie-Pest-Control-Phoenix/moxie-portal:feature/orbit-123-ticket-comments`.
-- Verify **both repository owners and both ref names**, not just the label. A same-name branch in two different repos is valid.
-- Fill the template's ticket fields (primary/additional Orbit tickets with URLs, related branches/PRs, acceptance criteria/spec and demo links where applicable), changes, proof of local tests, migrations, risks and screenshots. **You are the PR #1 reviewer**: inspect the exact final diff, run or read any optional AI-review report, resolve meaningful findings, and record a short self-review outcome in the PR body/comment. When satisfied and GitHub permits, **you manually merge PR #1** into the Moxie feature branch. **Raj's approval and a second human reviewer are not prerequisites here.** Do not try to submit an APPROVED review on your own PR; it does not count as an independent GitHub approval.
-- A security scan on this PR is **not an all-tests-passed signal**. Run local checks and record the results.
+### 2. Build and check
 
-Example `gh` arguments, after checking repo names, permissions and branch existence:
+Work in the worktree, in small commits. From `app/`, before opening a PR ([Checks before you open a PR][checks]):
+
+```bash
+npm run check     # typecheck, lint, tests
+npm run build
+```
+
+Write down what ran and what passed; "not run" is a fine answer, a guess is not.
+
+- A migration: create it with `npm run db:new` and test it on your local database only ([Migrations][migrations]).
+- A feature staff outside the tech team will see: decide on a release switch before you plan ([When a feature needs a switch][when-switch], [How a switch works][how-switch]).
+- A new access rule: declare its permission keys ([Permissions][permissions]).
+
+### 3. PR #1: fork → same-named org branch
+
+```bash
+git fetch moxie && git merge moxie/main        # only if main moved; a merge, never a rebase
+git push -u origin feature/orbit-123-ticket-comments
+gh pr create --repo Moxie-Pest-Control-Phoenix/moxie-portal \
+  --head <your-github-user>:feature/orbit-123-ticket-comments \
+  --base feature/orbit-123-ticket-comments \
+  --title "Staff can comment on a ticket" --body-file pr1-body.md
+```
+
+The body is Orbit's own PR template, kept short for PR #1: [`pull-requests.md`](pull-requests.md). Read the whole diff on GitHub, then merge PR #1 yourself. Nothing reaches `staging` yet.
+
+### 4. PR #2: org branch → staging
+
+Once PR #1 shows **Merged**:
+
+1. Run the "only my commits" check in [`branch-sync.md`](branch-sync.md). Only your task's commits (plus the PR #1 merge) may appear.
+2. If GitHub shows conflicts with `staging`, follow [`staging-conflicts.md`](staging-conflicts.md) first.
+3. Open it with the org branch as head:
+
+   ```bash
+   gh pr create --repo Moxie-Pest-Control-Phoenix/moxie-portal \
+     --head feature/orbit-123-ticket-comments --base staging \
+     --title "Staff can comment on a ticket" --body-file pr2-body.md
+   ```
+
+4. When the required checks are green, Vignesh merges it. No approval is needed into staging ([Branches][branches]).
+
+**The job is done when PR #2 merges.** Staging is the release candidate; what happens next is the weekly release.
+
+### After PR #2: the weekly release
+
+You don't open anything here. The steps, so you know what to expect ([How a change reaches production][how]):
+
+1. **Thursday 5 pm Phoenix (cut-off):** the release bot opens the release PR, `staging` → `main`, and keeps its description up to date as staging moves.
+2. **Before Monday:** stakeholders test on staging. Work that failed team testing is reverted off staging by Monday 10 am; its branch stays open.
+3. **Monday 12 pm Phoenix:** Vignesh approves the release PR (run `/release-check` first), and it is merged with a merge commit. The bot tags the version, writes the GitHub Release and back-merges `main` into `staging`.
+4. **After the deploy:** run `/release-check after`. A release switch that was approved for this Monday is turned on in Admin → Switches ([Switches rely on the default][switch-default]).
+
+Which steps are still done by hand at each automation stage is logged in [`ALIGNED.md`](../../../ALIGNED.md).
+
+## Hotfix lane
+
+Only for a critical or high bug on production ([Hotfix lane][hotfix]). Urgency removes waiting, not checks.
+
+### 1. Branch from main
+
+As in the release lane, step 1, with a `hotfix/` name:
+
+```bash
+git fetch moxie --prune
+git worktree add -b hotfix/orbit-124-comment-save ../orbit-comment-save moxie/main
+gh api -X POST repos/Moxie-Pest-Control-Phoenix/moxie-portal/git/refs \
+  -f ref=refs/heads/hotfix/orbit-124-comment-save -f sha=<base SHA>
+```
+
+If it conflicts with `main`, merge `moxie/main` in. What it may never take in: [Taking staging into a branch][take-staging].
+
+### 2. Regression test first
+
+Write a test that fails without the fix, see it fail, then write the fix and see it pass ([Hotfix lane][hotfix]). Its file and test name go in the PR's "Regression test" field.
+
+### 3. Test locally
+
+From `app/`: `npm run check`, `npm run build`, the regression test, then try the fix yourself with `npm run dev` against your local copy of production.
+
+**A hotfix with a migration** is tested here only, never on the preview (its migration must not reach the staging database early). Refresh your local copy from production first (`app/scripts/snapshot-local-db.sh`, run by you; it needs the production connection string), apply the migration locally with `npm run db:migrate -- <name>`, and try the fix on that data. Note the copy's date for the PR body.
+
+### 4. PR #1: fork → org `hotfix/…`
+
+Same as the release lane's PR #1. You merge it.
+
+### 5. Test the org branch's Vercel preview
+
+Vercel builds a preview for the org branch's head. Find its URL on the PR #1 merge commit's deployment on GitHub (or the `orbit-ship` preflight prints it as `Preview:`), and walk the acceptance steps.
+
+- The preview uses the staging database and signs in through staging ([Environments][env]). If sign-in lands on production or staging instead, or staging is down, write "Preview not testable: <what happened>" in the PR body instead of a pass.
+- Emails from a preview go only to the test inbox, and FieldRoutes notes are dry-run, so you can check *what* would be sent, not that someone got it.
+- **A hotfix with a migration skips this step.** Write "Preview not testable: has a migration" in the PR body.
+
+### 6. PR #2: org `hotfix/…` → main
 
 ```bash
 gh pr create --repo Moxie-Pest-Control-Phoenix/moxie-portal \
-  --head YOUR_GITHUB_USERNAME:feature/orbit-123-ticket-comments \
-  --base feature/orbit-123-ticket-comments \
-  --title 'feat(feedback): ORBIT-123 add ticket comments'
+  --head hotfix/orbit-124-comment-save --base main \
+  --title "Ticket comments save again" --body-file hotfix-body.md
 ```
 
-After it is created, register the PR URL on the ticket's **Pull requests** field (or through the authorized API/MCP). Do not write `Closes #123`: that closes GitHub issue #123, not ORBIT-123.
+The body is the hotfix template, all six headings, plus what you tested: [`pull-requests.md`](pull-requests.md#hotfix-pr-2-org-hotfix-branch--main). Check that GitHub's **Files changed** shows only the fix. The author reviews it and merges it with a merge commit; there is no recorded approval ([Hotfix lane][hotfix]).
 
-If the fork is a differently named repository, confirm GitHub identifies the intended fork/head and shows the right diff; use the GitHub compare UI if necessary. Never assume a local `gh` default will target the org.
+**A before-deploy migration ships in two merges** (the migration first, then the code), because production applies migrations a short while after the new code is live. The steps are in the `orbit-ship` skill, "Hotfix lane", step 6; the rule is [Migrations][migrations] ("Expand, then contract").
 
-## 3. PR #2: organization feature branch -> staging
+### 7. After the merge: the back-merge
 
-- After PR #1 has **actually merged**, open a new PR with head **Moxie org** `feature/orbit-123-ticket-comments` and base **Moxie org** `staging`. Do not accidentally raise a second fork PR to staging.
-- Confirm the diff contains only the intended feature, the branch is updated safely against current staging, and relevant migration numbers are still available.
-- Run `git log --oneline upstream/staging..upstream/<your-branch>`: every commit must belong to this task. If not, see [`branch-sync.md`](branch-sync.md).
-- The `staging`-target PR triggers the repo's lint, typecheck, tests, build, migration number check, and security scan. Require successful, *fresh* checks (and verify which checks are technically enforced).
-- Link PR #1 in the body and register PR #2 on the ticket.
-- Request **Raj** for code review/approval on this staging PR. **His submitted APPROVED GitHub review, on the latest substantive changes, is mandatory**, regardless of any PR #1 self-review or AI report. Obtain specialist input for complex DB/auth/office logic if appropriate. New substantive commits after his approval require a fresh review.
-- **An authorized human** merges only after Raj has approved and all blockers are resolved. The agent never self-approves, merges, or marks it approved.
+1. Run `/release-check after` and try the fix on production.
+2. The back-merge bot opens `main → staging (sync)` and merges it once its CI passes ([How a change reaches production][how]).
+3. **The job ends when the hotfix merge commit is on `staging`:**
 
-## 4. Test the deployed staging environment
+   ```bash
+   git fetch moxie
+   git merge-base --is-ancestor <hotfix merge SHA> moxie/staging && echo "on staging"
+   ```
 
-- Wait for the **actual staging deployment**, verify its commit and any automatic migration job result, and run a task-specific smoke test. A green PR check does not prove the deployed environment works.
-- Test normal paths, permissions and office/entity isolation, failure paths, and integration dependencies where applicable. Record who tested what and the result; leave known failures as release blockers unless the release owner explicitly accepts the risk.
-- If you discover a bug: make the fix in your fork and re-integrate through a PR to the **same Moxie feature branch** (or use a new approved fix branch if the original branch is retired), then another staging PR. Do not push a surprise fix directly onto staging.
+4. If the bot's PR gets the `sync-conflict` label or its CI fails, it is assigned to you: follow [`staging-conflicts.md`](staging-conflicts.md#when-the-back-merge-gets-sync-conflict) within one working day.
 
-## 5. PR #3: staging -> main is a *release summary*
-
-A release PR promotes the **entire tested staging diff** against main, often containing several features/fixes. The PR body must include:
-
-- **Every** included Orbit ticket and PR, taken from the actual staging-vs-main diff; what customers will notice. A release covers several tickets; do not assign it to one arbitrary feature ticket. Environment branches get no ticket ID.
-- Staging deployment commit, test evidence, reviewers/signoff, and known issues.
-- All DB migrations and correct before/after-deploy order, secrets/external configuration, feature flags and dependencies.
-- Release owner, production trigger (verified with GitHub/Vercel owners), rollback/roll-forward, and post-deploy smoke tests.
-- Checks freshly run against current `main`. If staging has moved, update the summary and **re-approve** the expanded release contents. **The PR author cannot approve their own release PR**. With two developers, the non-author may review, while the release owner confirms the production go/no-go.
-
-**Never assume a staging -> main merge pauses for a manual deployment approval.** The release owner checks the active deployment and migration configuration.
-
-## 6. Verify in production and close the loop
-
-The release owner observes deployment and migration status and tests the affected flows. Then update each included Orbit ticket with the staging PR, release PR, production commit/deployment and confirmation. Merging and production availability are recorded as separate events; a link alone changes nothing. Recommend cleaning up merged task branches **only when no active work/PR depends on them**; an agent does not delete shared refs by itself.
+[how]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#how-a-change-reaches-production
+[branches]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#branches
+[start]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#starting-a-branch
+[take-staging]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#taking-staging-into-a-branch
+[hotfix]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#hotfix-lane
+[migrations]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#migrations
+[when-switch]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#when-a-feature-needs-a-switch
+[switch-default]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#switches-rely-on-the-default
+[how-switch]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#how-a-switch-works
+[permissions]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#permissions
+[env]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#environments
+[checks]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#checks-before-you-open-a-pr

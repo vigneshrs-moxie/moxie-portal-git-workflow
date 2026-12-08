@@ -1,54 +1,50 @@
-# Feature development: personal fork to production
+# How a feature job moves
 
-This is the **standard feature route**. Read [`fork-to-release.md`](fork-to-release.md) for the full three-PR sequence and example. Never skip directly from a personal fork to `staging` just because it seems faster.
+A feature goes through the release lane, always: fork → same-named org branch (PR #1) → `staging` (PR #2). It never takes the hotfix lane. The git steps are in [`fork-to-release.md`](fork-to-release.md); this page is the order of work around them, as a `/feature` job runs it in Starbase or from the terminal.
 
-## 1. Confirm behavior and scope
+## The stages
 
-- Start from the feature's real Orbit ticket (ID, URL, owner, agreed scope); create/find it in Portal Feedback before any branch exists. See [README](README.md#every-new-task-starts-with-an-orbit-ticket).
-- Identify the product outcome, users/roles/offices, edge cases and acceptance criteria. Inspect relevant code and existing `docs/plans/` or `docs/superpowers/` plans.
-- For a small feature, record a short checklist. For substantial work, document the proposed design, tests and rollout in `docs/plans/YYYY-MM-DD-<slug>.md` and obtain human approval before implementation.
-- Identify schema migrations, auth/role changes, integrations and new environment configuration in advance. Agree who owns external setup before a feature reaches staging.
+| # | Stage | What happens | You |
+| --- | --- | --- | --- |
+| 1 | Clarify | Up to five questions that would change what gets built. One is always whether the feature needs a release switch | answer, or "use your recommendations" |
+| 2 | Spec | The product spec: who, what, acceptance criteria | approve |
+| 3 | Screens | Wireframes or a prototype, when the feature has screens | pick options, approve |
+| 4 | Plan | Investigation, then the implementation plan, test plan, acceptance list and dev tests | approve |
+| 5 | Build | The branch from `moxie/main` in its own worktree, the same-named org branch, one commit per plan step | — |
+| 6 | Checks and review | `npm run check`, `npm run build`, the tests; review lenses; one fix round | try it, if the job asks you to |
+| 7 | PR #1 | Fork → same-named org branch, short body | self-review and merge |
+| 8 | PR #2 | Org branch → `staging`, full body with how to test | merge once checks are green |
 
-## 2. Branch in your personal fork; reserve the same branch in Moxie
+The job's level (L0 to L3) decides which stages run: L0 is one build, L1 a quick plan, L2 and L3 the full list. Every stage that runs waits for your yes before the next one starts.
 
-- Fetch the latest **Moxie `main`** as authoritative baseline (never `staging`), using verified remotes. `origin` may be the personal fork; do not infer its identity from the name.
-- Create a dedicated **fork** branch/worktree, e.g. `feature/orbit-123-ticket-comments` (your real ticket number) based on that Moxie `main` SHA.
-- Arrange for an authorized developer to create/reserve **Moxie org branch `feature/orbit-123-ticket-comments`** from the same `main` baseline. Check it is not owned by another task; never push development directly to this shared branch.
-- Check both repositories and refs before making changes or opening PRs.
+## Decisions to make early
 
-## 3. Implement and test locally
+- **Release switch** (at clarify): [When a feature needs a switch][when-switch]. A yes adds the catalogue entry and its `V1_DEFAULTS` line, the `isFeatureEnabled` / `entitiesWithFeatureOn` checks, an off test and an on test, and the key under the PR's `## Release switch` ([How a switch works][how-switch]).
+- **Starting point:** `moxie/main`. Only when the work needs something that is only on staging is `moxie/staging` proposed, with a reason, for you to confirm ([Starting a branch][start]).
+- **Migrations:** made with `npm run db:new`, tested on your local database ([Migrations][migrations]).
+- **Permissions:** new access rules declare their permission keys in the spec ([Permissions][permissions]).
 
-- Make small, reviewable commits that change only approved scope; add focused automated tests and meaningful error/permissions cases.
-- Run targeted tests first, then (from the `app` directory):
+## Where it ends
 
-```bash
-npm run check
-npm run build
-```
+**The job is done when PR #2 merges into `staging`.** There is no staging-QA or release stage in the job. Afterwards Starbase keeps one read-only line on the job, "Ships in v1.15.0 (Mon Dec 14)", which becomes "Live in v1.15.0" once that release's tag holds the merge.
 
-`npm run check` currently covers typecheck, lint and Vitest. Use the README's safe environment setup if needed; never add production secrets to get a build working. Confirm manual cases across applicable roles, offices and errors. State skipped/failed tests honestly.
-- Check `git diff` for generated files, credentials, schema changes, and unrelated modifications. **Perform a deliberate full-diff self-review**; optionally use an approved AI reviewer (e.g. Greptile or a separate review agent), fix its valid findings, and record your decisions. Follow `release-and-migrations.md` for any numbered SQL migration.
+What happens after, outside the job:
 
-## 4. First PR: your fork -> Moxie feature branch
+- **Stakeholder testing:** on staging. For a feature with a switch, the `uat-guide` skill writes the stakeholder's testing guide; they approve verbally or in Pronto and pick the go-live Monday.
+- **The release:** the bot's Thursday release PR, approved by Vignesh, shipped Monday ([`fork-to-release.md`](fork-to-release.md#after-pr-2-the-weekly-release)).
+- **Go-live:** the switch is turned on in Admin → Switches after the chosen Monday's deploy ([Switches rely on the default][switch-default]).
+- **Removing the switch:** when the Switches screen shows **Ready to remove**, a small code change by its owner ([How a switch works][how-switch]).
 
-- With authorization, push the task branch to the **personal fork**.
-- Open **PR #1** with head `<your personal fork>:feature/orbit-123-ticket-comments` and base `Moxie-Pest-Control-Phoenix/moxie-portal:feature/orbit-123-ticket-comments`, titled e.g. `feat(feedback): ORBIT-123 add ticket comments`.
-- Register the pushed fork branch and PR #1 on the ticket (**Branches** / **Pull requests** fields, or the authorized API/MCP once available).
-- Fill the template's ticket fields (primary and additional tickets, related branches/PRs, acceptance criteria/spec and HTML demo links, knowledge-base docs and requirement-approval evidence where applicable), approved plan, summary, changes, local test evidence, known risks, UI proof (if appropriate), migration notes and a short **author self-review** report (including optional AI review findings). **You are the first-stage reviewer. No Raj/second developer approval is needed for this PR.** Address issues on the fork branch.
-- Once satisfied and GitHub allows it, **you manually merge PR #1**. Confirm the **Moxie integration branch** contains the expected commits. This merge does **not** deploy to staging. Coding agents never merge PRs.
-- **Local checks matter here:** secret scanning on its own is not full CI.
+## If something changes along the way
 
-## 5. Second PR: Moxie feature branch -> Moxie staging
+- **PR #2 conflicts with staging:** [`staging-conflicts.md`](staging-conflicts.md).
+- **Changes asked for on PR #2:** a follow-up PR #1 ([`pull-requests.md`](pull-requests.md#follow-up-pr-1-changes-asked-for-on-pr-2)).
+- **A bug found on staging in your feature:** fix it on the same branch, through PR #1 and PR #2 again. It is not a hotfix ([Hotfix lane][hotfix]).
 
-- Open **PR #2** *from the organization's feature branch* to the organization's `staging`. Confirm target and diff; do not use the fork branch as head. Link PR #1 in its body and register PR #2 on the ticket.
-- Required checks: the repository's lint, typecheck, tests, build, migration check and security scan, up to date with staging. Resolve conflicts safely and rerun checks. A previously green migration check can become stale as the base moves.
-- **Request Raj as reviewer.** He must perform code review and submit an **APPROVED GitHub review** of the latest material changes before a human merges to staging. The first-stage author/AI review does not count. Consult specialists for DB/auth/multi-office impacts as needed.
-- Update tests and PR notes after review changes; do not treat old approval as final if code has changed.
-
-## 6. Validate deployed staging, then release
-
-- Confirm the staging deployment commit and migration job status. Run and record end-to-end/manual QA for the agreed acceptance criteria, including permissions, bad inputs, and external dependencies.
-- Any staging bug must be fixed through another reviewed branch/PR path, not an unreviewed direct staging push. Clearly mark release blockers.
-- A release owner collects the finished staged work into **PR #3: Moxie `staging` -> `main`**, with a summary of all included features/fixes, staging test evidence, migrations, configuration, known issues and rollback plan. A human approves/merges and verifies production. Agents can draft the release summary but never deploy or merge it.
-
-**Example:** ORBIT-123 -> `feature/orbit-123-ticket-comments` in fork -> `feature/orbit-123-ticket-comments` in Moxie -> `staging` after Raj's approval -> inclusion in a reviewed `staging` -> `main` release.
+[start]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#starting-a-branch
+[hotfix]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#hotfix-lane
+[migrations]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#migrations
+[when-switch]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#when-a-feature-needs-a-switch
+[switch-default]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#switches-rely-on-the-default
+[how-switch]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#how-a-switch-works
+[permissions]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#permissions

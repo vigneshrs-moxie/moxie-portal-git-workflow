@@ -1,72 +1,104 @@
-# Pull requests: three distinct stages and explicit owners
+# Opening the pull requests
 
-A pull request should show **what changed, why, what ran, and what could fail**. Read [`fork-to-release.md`](fork-to-release.md) before opening one. The destination is never guessed from the local checkout's default remote.
+How to open each pull request with Orbit's own templates. The rules for titles, tickets, migrations, switches and production steps are in [Pull requests][prs]; the hotfix ones in [Hotfix lane][hotfix].
 
-## PR #1: personal fork -> matching Moxie integration branch
+Orbit has three templates, in the Orbit repository:
 
-| Field | Required value |
-| --- | --- |
-| Head | `<personal fork repo>:<task branch>` |
-| Base | `Moxie-Pest-Control-Phoenix/moxie-portal:<exact same task branch>` |
-| Review owner | **PR author (developer)**: full-diff self-review; optional AI code review (Greptile or another approved tool). **No second human reviewer or Raj approval required.** |
-| Merge actor | The developer may **manually merge** once satisfied and permitted by GitHub; never the coding agent |
-| Minimum evidence | Primary Orbit ticket ID + URL, approved scope, local test/build results, regression tests, documented self-review and disposition of AI findings (if used), diff/security/DB notes |
+| Template | Used by | Read it with |
+| --- | --- | --- |
+| `.github/pull_request_template.md` | PR #1, PR #2 into `staging`, sync and follow-up PRs | `git show moxie/main:.github/pull_request_template.md` |
+| `.github/PULL_REQUEST_TEMPLATE/hotfix.md` | a hotfix PR #2 into `main` | `git show moxie/main:.github/PULL_REQUEST_TEMPLATE/hotfix.md` |
+| `.github/PULL_REQUEST_TEMPLATE/release.md` | the weekly release PR, only when the bot fails and it is opened by hand | `git show moxie/main:.github/PULL_REQUEST_TEMPLATE/release.md` |
 
-Verify the organization feature/fix branch **exists**, is based on the agreed baseline, and is not someone else's work. Matching **branch names** do not mean matching repositories. **Self-review means you examine the PR and document your decision; GitHub does not let a PR author satisfy a required approving review on their own PR.** Do not set a mandatory independent approval rule on the org feature branch unless the team deliberately changes this stage.
+Always read the template from `moxie/main` before writing a body, so a changed template is picked up. Keep its headings word for word and in order. The `orbit-ship` skill fills them for you (its `pr-body.md` has the exact skeletons).
 
-**Local checks:** run local checks for PR #1 and label incomplete validation plainly; a secret scan alone is not full CI. Resolve important security/code-review findings before the developer merges PR #1; document accepted exceptions. AI tools are optional and must be approved for access to this private repository.
+## Before any PR
 
-## PR #2: Moxie integration branch -> Moxie staging
+1. Check head and base, repository **and** branch: a fork branch and an org branch share a name but are two different branches.
+2. Read the whole diff, not only the last commit. Look for secrets, generated files and changes outside the task.
+3. Run the checks ([Checks before you open a PR][checks]) and write down what ran.
 
-| Field | Required value |
-| --- | --- |
-| Head | `Moxie-Pest-Control-Phoenix/moxie-portal:<task branch>` |
-| Base | `Moxie-Pest-Control-Phoenix/moxie-portal:staging` |
-| Required reviewer | **Raj** must code-review and submit an approving review on the latest material changes; domain reviewers additionally where needed |
-| Merge actor | Authorized human after Raj approval and green, current checks |
-| Minimum evidence | Orbit ticket(s), first-stage PR link, test results, change/DB/security summary, smoke-test plan, screenshots if relevant |
+## The title
 
-Ensure both integration and staging branch heads are current. If conflicts or migration numbers change, resolve safely and re-run checks **against the new base**. If code changes after Raj's approval, request another review. Resolve outstanding review conversations before merge. **The developer's PR #1 self-review (and any AI review) does not count as Raj's GitHub approval.** A green CI badge from yesterday is not proof that migrations are collision-free now.
+The title becomes the change's line in the release notes ([Pull requests][prs]). Write what changed the way a staff member would say it:
 
-## PR #3: Moxie staging -> Moxie main
+- Good: "Office admins can edit a person's email", "Ticket comments save again".
+- Not: `feat(feedback): ORBIT-123 add ticket comments` (no prefix, no ticket number; the ticket goes on the `Ticket:` line).
 
-| Field | Required value |
-| --- | --- |
-| Head / base | `Moxie:staging` -> `Moxie:main` |
-| Reviewer | An eligible reviewer **other than the PR author**; Raj/release owner also authorizes production go/no-go |
-| Type | Release summary encompassing **every** change in the staging-vs-main diff |
-| Minimum evidence | **Every** included Orbit ticket and PR from the actual diff, staging deployment and QA signoff, current CI/security, migration/configuration plan, known issues, owner, rollback and production test plan |
+Use the same title for PR #1 and PR #2.
 
-Do not sneak new code into the release PR. `staging` may include other people's work: use a fresh compare to enumerate it, and don't merge until every included change is ready. When staging advances after release review, refresh the summary and get approval for the expanded diff. Prefer a **merge commit** for staging -> main to preserve ancestry; do not squash away staging ancestry without an explicitly agreed release strategy.
+## PR #1: fork → same-named org branch
 
-A main merge can trigger real deployments and automated migrations. The author cannot provide their own required GitHub approval on PR #3; with this two-developer team, the non-author can review (subject to repo permissions) and Raj/release owner coordinates the production decision. The owner verifies the release configuration before clicking merge.
+Short: a few lines per section.
 
-## PR titles, review and merge style
+```bash
+gh pr create --repo Moxie-Pest-Control-Phoenix/moxie-portal \
+  --head <your-github-user>:<branch> --base <branch> \
+  --title "<plain words>" --body-file pr1-body.md
+```
 
-- Title: readable and specific. For ordinary task PRs, put the primary ticket ID after the scope, keeping the existing style: `feat(feedback): ORBIT-123 add ticket comments`, `fix(feedback): ORBIT-124 keep comment on failed save`. Release PRs keep `release: staging to main (2026-10-12)`; their tickets go in the body.
-- Body: use the [PR template](../../../.github/PULL_REQUEST_TEMPLATE.md). Its ticket fields are named consistently so they can be read back into Portal Feedback:
-  - **Primary Orbit ticket:** canonical ID and the actual ticket URL.
-  - **Additional Orbit tickets:** IDs and URLs, or `None`.
-  - **Related branches and PRs:** repository-qualified links, including earlier-stage PRs.
-  - **Acceptance criteria / specification** and **HTML demo** links, when applicable.
-  - **Knowledge-base documentation** and **requirement approval evidence**, when applicable.
-- One ticket can have several PRs (PR #1, PR #2, follow-up fixes), and a release PR can cover many tickets. A **release PR is a multi-ticket delivery summary**: list every included ticket and PR from the actual diff; never assign the whole release to one arbitrary feature ticket.
-- Do not write `Closes #123` / `Fixes #123` to mean ORBIT-123: GitHub would close its own issue #123. Linking, merging, requirement approval and production availability are separate events, and none of them is triggered by PR wording.
-- Commit messages keep their existing conventions; a ticket ID in every commit is not required.
-- After creating a PR, register it on each listed ticket (authorized API/MCP when available; until then paste the URL into the ticket's **Pull requests** field). Registration must not advance ticket status or post a shared comment.
-- Regular single-feature/fix integration PRs may be **squashed** if the team wants concise histories; choose consistently. Keep important mirror/upstream history where required by its owner.
-- Avoid mixing multiple independent tasks in a feature branch. Stacked agent PRs need explicit approval and clear diff/CI handling, not an improvised chain.
-- When an agent is authorized to open PRs, it may prepare/update the body, but it must **not submit an approval, merge, bypass protection, dismiss human objections, or deploy**.
+Fill the template:
 
-## Checklist that applies to every stage
+- `Ticket:` ORBIT-### or the Portal Feedback link, or `none`.
+- **What changed and why:** one or two sentences, then 3–5 one-line bullets.
+- **How it was tested:** one line ("`npm run check` and build pass; tried locally"). Say "not run" for anything that didn't run.
+- **Migrations:** `none`, or one line per migration: its name and its `-- run:` phase.
+- **Release switch:** `none`, or the switch's key in `feature-catalog.ts`.
+- **Production steps:** `None.`, or what release day needs beyond the merge.
 
-1. Confirm **head repository/ref AND base repository/ref**, plus the task owner and the real primary Orbit ticket (ID + URL).
-2. Inspect `git status`, commits and final diff for accidental files, secrets and unrelated scope.
-3. Record *actual* focused tests, `cd app && npm run check`, `cd app && npm run build`, and manual tests; name anything skipped/blocked.
-4. Check auth/roles/office scope, API integration writes, user-visible errors, and four-digit DB migration ordering as applicable.
-5. Apply the **correct gate**: PR #1 = developer-documented self-review plus local checks (AI review optional); PR #2 = **Raj's recorded GitHub approval** plus fresh CI/security; PR #3 = independent GitHub approval required by `main` plus release-owner go/no-go and staging QA. Never treat a CI pass as a substitute for deployed staging tests or product acceptance.
-6. After merge, verify the intended target ref and only then open the next PR. No agent automatically starts the next merge.
+Then read it on GitHub and merge it yourself. After it is open, paste its URL into the ticket's **Pull requests** field (and the branch into **Branches**). Never write `Closes #123` for ORBIT-123: it would close GitHub issue #123.
 
-## Production hotfix exception
+## PR #2: org branch → staging
 
-For a human-approved urgent production incident, PR #1 remains fork -> matching org `fix/*`, but PR #2 goes from org `fix/*` -> **main** after production-baseline reproduction, focused tests and authorized review. Follow with a **reviewed `main` -> `staging` sync**. See [`bugfix-process.md`](bugfix-process.md); an agent cannot decide to bypass staging itself.
+Only after PR #1 shows **Merged**, and after the "only my commits" check in [`branch-sync.md`](branch-sync.md).
+
+```bash
+gh pr create --repo Moxie-Pest-Control-Phoenix/moxie-portal \
+  --head <branch> --base staging \
+  --title "<same title as PR #1>" --body-file pr2-body.md
+```
+
+`--head` is the bare branch name: with `--repo` set to the org, `gh` uses the org's branch. Add `--draft` while conflicts remain ([`staging-conflicts.md`](staging-conflicts.md)).
+
+Same template, with the detail a reader needs:
+
+- **What changed and why:** as PR #1, plus a link to PR #1.
+- **How it was tested:** the checks and their results, the numbered steps to try it on staging, and the files-changed count so anyone can compare it with GitHub's.
+- **Migrations / Release switch:** as PR #1.
+- **Production steps:** every Vercel setting to set or leave unset, existing settings the change now depends on, any step done by hand on release day, and what to check after the deploy. `None.` if there is nothing. `/release-check` copies this section into the release, so it is the only place the release learns them.
+
+No approval is needed into staging ([Branches][branches]); Vignesh merges it once the required checks are green. Ask for a reviewer only when you want one: `gh pr edit <n> --repo Moxie-Pest-Control-Phoenix/moxie-portal --add-reviewer <handle>`.
+
+## Hotfix PR #2: org hotfix branch → main
+
+```bash
+gh pr create --repo Moxie-Pest-Control-Phoenix/moxie-portal \
+  --head hotfix/<name> --base main \
+  --title "<what was fixed, in plain words>" --body-file hotfix-body.md
+```
+
+Use the hotfix template's six headings exactly as written (CI reads them): **Severity** (`critical` or `high`), **What is broken and since when**, **Portal Feedback link**, **The fix**, **Migration** (`no`, or `yes, before-deploy <name>` / `yes, after-deploy <name>`), **Regression test** (file and test name), **Rollback**. Then add what you tested: the local checks, the local try, and the preview result, or "Preview not testable: has a migration" ([`fork-to-release.md`](fork-to-release.md#5-test-the-org-branchs-vercel-preview)).
+
+Labels (`hotfix`, `sev:…`) come from CI; don't add them by hand. The author reviews and merges it with a merge commit ([Hotfix lane][hotfix]).
+
+## Sync PR: after merging staging into your branch
+
+When you cleared a conflict by merging `staging` into a release-lane branch ([`staging-conflicts.md`](staging-conflicts.md)), the fix goes back through a PR #1 (fork → same-named org branch). Its diff shows every staging change the branch hadn't seen; say so at the top:
+
+- **What changed and why:** "Merge conflict fix for PR #2 #NNN, no new feature work", why the diff is large, and each conflict with how you fixed it (`git show <merge commit>` shows just those).
+- **How it was tested:** the checks after the merge, and the scope check (`git diff --stat moxie/staging HEAD` lists only the task's files).
+- The other sections as in PR #1.
+
+## Follow-up PR #1: changes asked for on PR #2
+
+A change asked for on PR #2 travels through the fork: commit on the fork branch, push, open a PR #1 again (fork → same-named org branch) titled "Follow-up for <reviewer>'s review on PR #2", merge it, and PR #2 picks up the commits. Ask the reviewer to look again if there was one. The `orbit-ship` skill's "Review rounds" has the reply style.
+
+## The weekly release PR
+
+Opened by the release bot at the Thursday cut-off ([How a change reaches production][how]); you don't write it. If the bot fails, Vignesh opens it by hand with the release template. Check it with `/release-check`.
+
+[how]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#how-a-change-reaches-production
+[branches]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#branches
+[prs]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#pull-requests
+[hotfix]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#hotfix-lane
+[checks]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#checks-before-you-open-a-pr
