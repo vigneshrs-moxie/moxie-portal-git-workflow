@@ -25,7 +25,7 @@ your branch (from main) ──●──●┘
 1. **Start of day:** `git fetch moxie --prune`.
 2. **New task:** a worktree and branch from `moxie/main` ([`fork-to-release.md`](fork-to-release.md), step 1).
 3. **Before each push:** `git fetch moxie`; if `main` moved, `git merge moxie/main` (a merge, never a rebase once the branch is on your fork).
-4. **After PR #2 merges:** the job is done. Your work ships at the next Monday release.
+4. **After PR #2 merges:** the job is done. Your work ships at the next Monday release. After Thursday's 5 pm cut-off, staging takes only fixes for work already on it until the Monday release; holidays move the cut-off ([How a change reaches production][how]).
 
 ## The "only my commits" check, before PR #2
 

@@ -67,7 +67,7 @@ Same template, with the detail a reader needs:
 - **Migrations / Release switch:** as PR #1.
 - **Production steps:** every Vercel setting to set or leave unset, existing settings the change now depends on, any step done by hand on release day, and what to check after the deploy. `None.` if there is nothing. `/release-check` copies this section into the release, so it is the only place the release learns them.
 
-No approval is needed into staging ([Branches][branches]); Vignesh merges it once the required checks are green. Ask for a reviewer only when you want one: `gh pr edit <n> --repo Moxie-Pest-Control-Phoenix/moxie-portal --add-reviewer <handle>`.
+No approval is needed into staging ([Branches][branches]); Vignesh merges it once the required checks are green. After Thursday's 5 pm cut-off, staging takes only fixes for work already on it until the Monday release; holidays move the cut-off ([How a change reaches production][how]). Ask for a reviewer only when you want one: `gh pr edit <n> --repo Moxie-Pest-Control-Phoenix/moxie-portal --add-reviewer <handle>`.
 
 ## Hotfix PR #2: org hotfix branch → main
 
@@ -77,7 +77,7 @@ gh pr create --repo Moxie-Pest-Control-Phoenix/moxie-portal \
   --title "<what was fixed, in plain words>" --body-file hotfix-body.md
 ```
 
-Use the hotfix template's six headings exactly as written (CI reads them): **Severity** (`critical` or `high`), **What is broken and since when**, **Portal Feedback link**, **The fix**, **Migration** (`no`, or `yes, before-deploy <name>` / `yes, after-deploy <name>`), **Regression test** (file and test name), **Rollback**. Then add what you tested: the local checks, the local try, and the preview result, or "Preview not testable: has a migration" ([`fork-to-release.md`](fork-to-release.md#5-test-the-org-branchs-vercel-preview)).
+Use the hotfix template's headings, word for word (CI's Hotfix fields check reads them): **Severity** (`critical` or `high`), **What is broken and since when**, **Portal Feedback link**, **The fix**, **Migration** (`no`, or `yes, before-deploy <name>` / `yes, after-deploy <name>`), **Regression test** (file and test name), **Rollback**. Then add what you tested: the local checks, the local try, and the preview result, or "Preview not testable: has a migration" ([`fork-to-release.md`](fork-to-release.md#5-test-the-org-branchs-vercel-preview)).
 
 Labels (`hotfix`, `sev:…`) come from CI; don't add them by hand. The author reviews and merges it with a merge commit ([Hotfix lane][hotfix]).
 

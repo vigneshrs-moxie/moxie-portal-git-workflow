@@ -26,7 +26,7 @@ Levels: L0 is one build; L1 a short diagnosis card; L2 adds a real reproduction;
 
 ## Release lane: where it ends
 
-PR #1 (fork → same-named org `fix/…`), then PR #2 into `staging`. **The job is done when PR #2 merges.** The fix ships at the next Monday release.
+PR #1 (fork → same-named org `fix/…`), then PR #2 into `staging`. **The job is done when PR #2 merges.** The fix ships at the next Monday release. After Thursday's 5 pm cut-off, staging takes only fixes for work already on it until the Monday release; holidays move the cut-off ([How a change reaches production][how]).
 
 ## Hotfix lane: the steps and where it ends
 
@@ -42,3 +42,4 @@ A hotfix branch that conflicts with `main` takes `moxie/main` in. What a hotfix 
 
 [take-staging]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#taking-staging-into-a-branch
 [hotfix]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#hotfix-lane
+[how]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#how-a-change-reaches-production

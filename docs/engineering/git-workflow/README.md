@@ -23,7 +23,7 @@ Hotfix lane (a critical or high bug on production)
                                                         job ends here ┘
 ```
 
-The rules behind the picture: [How a change reaches production][how], [Branches][branches], [Hotfix lane][hotfix].
+Holidays and the Dec 22–Jan 3 freeze move these times. The rules behind the picture: [How a change reaches production][how], [Branches][branches], [Hotfix lane][hotfix].
 
 ## Read in this order
 

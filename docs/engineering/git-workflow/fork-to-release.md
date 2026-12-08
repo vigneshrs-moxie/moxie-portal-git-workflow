@@ -77,17 +77,17 @@ Once PR #1 shows **Merged**:
      --title "Staff can comment on a ticket" --body-file pr2-body.md
    ```
 
-4. When the required checks are green, Vignesh merges it. No approval is needed into staging ([Branches][branches]).
+4. When the required checks are green, Vignesh merges it. No approval is needed into staging ([Branches][branches]). After Thursday's 5 pm cut-off, staging takes only fixes for work already on it until the Monday release; holidays move the cut-off ([How a change reaches production][how]).
 
 **The job is done when PR #2 merges.** Staging is the release candidate; what happens next is the weekly release.
 
 ### After PR #2: the weekly release
 
-You don't open anything here. The steps, so you know what to expect ([How a change reaches production][how]):
+You don't open anything here. The steps, so you know what to expect (holidays and the Dec 22–Jan 3 freeze move these times; see [How a change reaches production][how]):
 
 1. **Thursday 5 pm Phoenix (cut-off):** the release bot opens the release PR, `staging` → `main`, and keeps its description up to date as staging moves.
 2. **Before Monday:** stakeholders test on staging. Work that failed team testing is reverted off staging by Monday 10 am; its branch stays open.
-3. **Monday 12 pm Phoenix:** Vignesh approves the release PR (run `/release-check` first), and it is merged with a merge commit. The bot tags the version, writes the GitHub Release and back-merges `main` into `staging`.
+3. **Monday 12 pm Phoenix:** Vignesh approves the release PR ([Branches][branches]; run `/release-check` first), and it is merged with a merge commit. The bot tags the version, writes the GitHub Release and back-merges `main` into `staging`.
 4. **After the deploy:** run `/release-check after`. A release switch that was approved for this Monday is turned on in Admin → Switches ([Switches rely on the default][switch-default]).
 
 Which steps are still done by hand at each automation stage is logged in [`ALIGNED.md`](../../../ALIGNED.md).
@@ -127,8 +127,8 @@ Same as the release lane's PR #1. You merge it.
 
 Vercel builds a preview for the org branch's head. Find its URL on the PR #1 merge commit's deployment on GitHub (or the `orbit-ship` preflight prints it as `Preview:`), and walk the acceptance steps.
 
-- The preview uses the staging database and signs in through staging ([Environments][env]). If sign-in lands on production or staging instead, or staging is down, write "Preview not testable: <what happened>" in the PR body instead of a pass.
-- Emails from a preview go only to the test inbox, and FieldRoutes notes are dry-run, so you can check *what* would be sent, not that someone got it.
+- The preview uses the staging database, and sign-in goes through staging ([Environments][env]). Anything you do there changes staging data. If sign-in lands on production or staging instead, or staging is down, write "Preview not testable: <what happened>" in the PR body instead of a pass.
+- FieldRoutes notes are dry-run on previews, and the code guards for previews (email and the like) are still planned ([Environments][env]): check *what* would be sent, and don't trigger anything that would reach a real person.
 - **A hotfix with a migration skips this step.** Write "Preview not testable: has a migration" in the PR body.
 
 ### 6. PR #2: org `hotfix/…` → main
@@ -139,7 +139,7 @@ gh pr create --repo Moxie-Pest-Control-Phoenix/moxie-portal \
   --title "Ticket comments save again" --body-file hotfix-body.md
 ```
 
-The body is the hotfix template, all six headings, plus what you tested: [`pull-requests.md`](pull-requests.md#hotfix-pr-2-org-hotfix-branch--main). Check that GitHub's **Files changed** shows only the fix. The author reviews it and merges it with a merge commit; there is no recorded approval ([Hotfix lane][hotfix]).
+The body is the hotfix template, its headings word for word, plus what you tested: [`pull-requests.md`](pull-requests.md#hotfix-pr-2-org-hotfix-branch--main). Check that GitHub's **Files changed** shows only the fix. The author reviews it and merges it with a merge commit; there is no recorded approval ([Hotfix lane][hotfix]).
 
 **A before-deploy migration ships in two merges** (the migration first, then the code), because production applies migrations a short while after the new code is live. The steps are in the `orbit-ship` skill, "Hotfix lane", step 6; the rule is [Migrations][migrations] ("Expand, then contract").
 
