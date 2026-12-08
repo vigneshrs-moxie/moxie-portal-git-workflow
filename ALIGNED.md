@@ -2,8 +2,8 @@
 AGENTS.md blob: a5057bfb1d87a9306a394aa533dba752456db901
 (From the `docs/agents-release-process` branch of Orbit, not yet on `moxie/main`. Re-stamp from `moxie/main` once that PR ships: `git -C <orbit checkout> rev-parse moxie/main:AGENTS.md`. This one was taken with `git -C <orbit checkout> rev-parse HEAD:AGENTS.md` on that branch.)
 
-Skills process files: 8d7e8587e5bba205d6ed2db29b83b40375c15171836cb2bc59f176aa000ae6c6
-(sha256 over the process files listed in the skills repo's `common/skills/workflow-common/process-sync.md`, joined in that order, from the `feature/release-process-update` branch at c25b234. Recompute from the skills repo root:)
+Skills process files: 56a8b9c7d22b588b4ff3a1bd4476385ba538a067e58301bce01e1e5efc3af8fd
+(sha256 over the process files listed in the skills repo's `common/skills/workflow-common/process-sync.md`, joined in that order, from the `feature/release-process-update` branch at 47c3c4f. Recompute from the skills repo root:)
 
 ```bash
 cat common/skills/workflow-common/git-workflow.md \
@@ -19,7 +19,7 @@ cat common/skills/workflow-common/git-workflow.md \
   | shasum -a 256
 ```
 
-Checked: 2026-12-08 (AGENTS.md at 9dfa06588, skills at c25b234)
+Checked: 2026-12-08 (AGENTS.md at 9dfa06588, skills at 47c3c4f)
 
 ## What changed in the process
 - v1.14.0 (Mon Dec 7, 2026): stage 0 — release PR opened by hand; before-deploy migrations applied by hand from a laptop; the tag, release notes and back-merge bots arrive with this release (hand fallback); staging refreshed by hand after the release; the release PR approved by someone other than its author.
