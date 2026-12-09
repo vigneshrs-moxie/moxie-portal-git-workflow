@@ -13,7 +13,7 @@ Release lane (features, and bugs that are not critical or high on production)
                  (you code here)        (you self-review, merge)  (you merge once
                                                                     checks pass)
                                                         job ends here ┘
-  Thursday 5 pm: the release bot opens staging ──► main; Vignesh approves (Raj when Vignesh is out); Monday 12 pm it ships.
+  Thursday 5 pm: the release bot opens staging ──► main; you approve (Raj when you are out); Monday 12 pm it ships.
 
 Hotfix lane (a critical or high bug on production)
 

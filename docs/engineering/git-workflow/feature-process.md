@@ -21,7 +21,7 @@ The job's level (L0 to L3) decides which stages run: L0 is one build, L1 a quick
 
 - **Release switch** (at clarify): [When a feature needs a switch][when-switch]. A yes adds the catalogue entry and its `V1_DEFAULTS` line, the `isFeatureEnabled` / `entitiesWithFeatureOn` checks, an off test and an on test, and the key under the PR's `## Release switch` ([How a switch works][how-switch]).
 - **Starting point:** `moxie/main`. Only when the work needs something that is only on staging is `moxie/staging` proposed, with a reason, for you to confirm ([Starting a branch][start]).
-- **Migrations:** made with `npm run db:new`, tested on your local database ([Migrations][migrations]).
+- **Migrations:** made with `npm run db:new -- <name> --before|--after`, tested on your local database ([Migrations][migrations]).
 - **Permissions:** new access rules declare their permission keys in the spec ([Permissions][permissions]).
 
 ## Where it ends
@@ -31,7 +31,7 @@ The job's level (L0 to L3) decides which stages run: L0 is one build, L1 a quick
 What happens after, outside the job:
 
 - **Stakeholder testing:** on staging. For a feature with a switch, the `uat-guide` skill writes the stakeholder's testing guide; they approve verbally or in Pronto and pick the go-live Monday.
-- **The release:** the bot's Thursday release PR, approved by Vignesh (Raj when Vignesh is out), shipped Monday ([`fork-to-release.md`](fork-to-release.md#after-pr-2-the-weekly-release)).
+- **The release:** the bot's Thursday release PR, approved by you (Raj when you are out), shipped Monday ([`fork-to-release.md`](fork-to-release.md#after-pr-2-the-weekly-release)).
 - **Go-live:** the switch is turned on in Admin → Switches after the chosen Monday's deploy ([Switches rely on the default][switch-default]).
 - **Removing the switch:** when the Switches screen shows **Ready to remove**, a small code change by its owner ([How a switch works][how-switch]).
 

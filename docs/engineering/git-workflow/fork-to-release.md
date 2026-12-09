@@ -46,7 +46,7 @@ npm run build
 
 Write down what ran and what passed; "not run" is a fine answer, a guess is not.
 
-- A migration: create it with `npm run db:new` and test it on your local database only ([Migrations][migrations]).
+- A migration: create it with `npm run db:new -- <name> --before|--after` and test it on your local database only ([Migrations][migrations]).
 - A feature staff outside the tech team will see: decide on a release switch before you plan ([When a feature needs a switch][when-switch], [How a switch works][how-switch]).
 - A new access rule: declare its permission keys ([Permissions][permissions]).
 
@@ -77,7 +77,7 @@ Once PR #1 shows **Merged**:
      --title "Staff can comment on a ticket" --body-file pr2-body.md
    ```
 
-4. When the required checks are green, Vignesh merges it. No approval is needed into staging ([Branches][branches]). After Thursday's 5 pm cut-off, staging takes only fixes for work already on it until the Monday release; holidays move the cut-off ([How a change reaches production][how]).
+4. When the required checks are green, you merge it. No approval is needed into staging ([Branches][branches]). After Thursday's 5 pm cut-off, staging takes only fixes for work already on it until the Monday release; holidays move the cut-off ([How a change reaches production][how]).
 
 **The job is done when PR #2 merges.** Staging is the release candidate; what happens next is the weekly release.
 
@@ -87,7 +87,7 @@ You don't open anything here. The steps, so you know what to expect (holidays an
 
 1. **Thursday 5 pm Phoenix (cut-off):** the release bot opens the release PR, `staging` → `main`, and keeps its description up to date as staging moves.
 2. **Before Monday:** stakeholders test on staging. Work that failed team testing is reverted off staging by Monday 10 am; its branch stays open.
-3. **Monday 12 pm Phoenix:** Vignesh (Raj when Vignesh is out) approves the release PR ([Branches][branches]; run `/release-check` first), and it is merged with a merge commit. The bot tags the version, writes the GitHub Release and back-merges `main` into `staging`.
+3. **Monday 12 pm Phoenix:** you approve the release PR (Raj when you are out) ([Branches][branches]; run `/release-check` first), and it is merged with a merge commit. The bot tags the version, writes the GitHub Release and back-merges `main` into `staging`.
 4. **After the deploy:** run `/release-check after`. A release switch that was approved for this Monday is turned on in Admin → Switches ([Switches rely on the default][switch-default]).
 
 Which steps are still done by hand at each automation stage is logged in [`ALIGNED.md`](../../../ALIGNED.md).

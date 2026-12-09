@@ -67,7 +67,7 @@ Same template, with the detail a reader needs:
 - **Migrations / Release switch:** as PR #1.
 - **Production steps:** every Vercel setting to set or leave unset, existing settings the change now depends on, any step done by hand on release day, and what to check after the deploy. `None.` if there is nothing. `/release-check` copies this section into the release, so it is the only place the release learns them.
 
-No approval is needed into staging ([Branches][branches]); Vignesh merges it once the required checks are green. After Thursday's 5 pm cut-off, staging takes only fixes for work already on it until the Monday release; holidays move the cut-off ([How a change reaches production][how]). Ask for a reviewer only when you want one: `gh pr edit <n> --repo Moxie-Pest-Control-Phoenix/moxie-portal --add-reviewer <handle>`.
+No approval is needed into staging ([Branches][branches]); you merge it once the required checks are green. After Thursday's 5 pm cut-off, staging takes only fixes for work already on it until the Monday release; holidays move the cut-off ([How a change reaches production][how]). Ask for a reviewer only when you want one: `gh pr edit <n> --repo Moxie-Pest-Control-Phoenix/moxie-portal --add-reviewer <handle>`.
 
 ## Hotfix PR #2: org hotfix branch → main
 
@@ -95,7 +95,7 @@ A change asked for on PR #2 travels through the fork: commit on the fork branch,
 
 ## The weekly release PR
 
-Opened by the release bot at the Thursday cut-off ([How a change reaches production][how]); you don't write it. If the bot fails, Vignesh opens it by hand with the release template. Check it with `/release-check`.
+Opened by the release bot at the Thursday cut-off ([How a change reaches production][how]); you don't write it. If the bot fails, you open it by hand with the release template. Check it with `/release-check`.
 
 [how]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#how-a-change-reaches-production
 [branches]: https://github.com/Moxie-Pest-Control-Phoenix/moxie-portal/blob/main/AGENTS.md#branches
